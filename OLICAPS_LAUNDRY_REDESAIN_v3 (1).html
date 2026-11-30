@@ -152,13 +152,7 @@ table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;
       </form>
       <div id="loginMsg" class="msg"></div>
       <p class="hint" style="text-align:center">Pelanggan dapat membuat pesanan dan memantau status. Admin dan owner mengelola persetujuan pesanan.</p>
-      <details class="connection">
-        <summary>Pengaturan koneksi Supabase</summary>
-        <label for="supabaseUrl">Supabase Project URL</label><input id="supabaseUrl" placeholder="https://xxxx.supabase.co">
-        <label for="supabaseKey">Supabase anon/public key</label><input id="supabaseKey" placeholder="sb_publishable_... atau anon key">
-        <button class="secondary full" id="connectBtn" type="button">Simpan koneksi untuk sesi ini</button>
-        <p class="hint">Gunakan anon/public key saja, bukan service_role key. Koneksi berlaku selama halaman ini terbuka.</p>
-      </details>
+      <p class="hint" style="text-align:center">Koneksi ke server OLICAPS LAUNDRY sudah dikonfigurasi.</p>
     </div>
   </section>
 </div>
@@ -206,12 +200,12 @@ function statusPill(s){
   const map={menunggu:['Menunggu','wait'],diproses:['Diproses','work'],dicuci:['Dicuci','work'],disetrika:['Disetrika','work'],'siap diambil':['Siap diambil','done'],selesai:['Selesai','ok'],dibatalkan:['Dibatalkan','no'],Menunggu:['Menunggu','wait'],Disetujui:['Disetujui','ok'],Ditolak:['Ditolak','no']};
   const x=map[s]||[s,'wait'];return `<span class="pill ${x[1]}">${x[0]}</span>`;
 }
+const SUPABASE_URL='https://nyvoueuakxxhjmtlfres.supabase.co';
+const SUPABASE_KEY='sb_publishable_LwhfM4ApExPl303QuiU9kA_7_RoG2J7';
 function connect(){
-  const url=$('supabaseUrl').value.trim(), key=$('supabaseKey').value.trim();
-  if(!url||!key) throw new Error('Isi Project URL dan anon/public key terlebih dahulu.');
-  sb=window.supabase.createClient(url,key);
+  if(!window.supabase?.createClient) throw new Error('Library Supabase belum berhasil dimuat. Periksa koneksi internet.');
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 }
-$('connectBtn').onclick=()=>{try{connect();message('loginMsg','Koneksi Supabase siap untuk sesi ini. Silakan masuk.');}catch(e){message('loginMsg',e.message,true);}};
 $('loginForm').onsubmit=async e=>{
   e.preventDefault();hideMessage('loginMsg');
   try{
@@ -292,7 +286,7 @@ async function loadMyOrders(){
 async function loadStats(){
   const rows=await rpc('statistik_pesanan_admin'),s=rows[0];
   $('stats').innerHTML=[
-    ['Total pesanan',s.total_pesanan],['Menunggu',s.menunggu],['Dalam proses',s.diproses],['Selesai',s.selesai],['Dibatalkan',s.dibatalkan],['Nilai transaksi',money(s.total_transaksi)]
+    ['Total pesanan',s.total_pesanan],['Menunggu',s.menunggu],['Dalam proses',s.diproses],['Selesai',s.selesai],['Dibatalkan',s.dibatalkan],['Total nilai pesanan',money(s.total_transaksi)]
   ].map(([a,b])=>`<div class="stat"><span>${a}</span><strong>${b}</strong></div>`).join('');
 }
 async function decide(no,decision){
