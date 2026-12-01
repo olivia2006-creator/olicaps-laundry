@@ -313,8 +313,8 @@ function exportAdminOrdersCsv(){
   const fields=['no_pesanan','tanggal_pesanan','nama_pelanggan','alamat','metode_pengambilan','total_harga','status_pesanan','keputusan_saya','jumlah_penyetuju','jumlah_setuju','jumlah_tolak'];
   const quote=value=>'"'+String(value ?? '').replace(/"/g,'""')+'"';
   const csv=[headers,...adminOrdersCache.map(row=>fields.map(field=>row[field]))]
-    .map(row=>row.map(quote).join(',')).join('\\r\\n');
-  const blob=new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8;'});
+    .map(row=>row.map(quote).join(',')).join('\r\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
   link.href=url;
