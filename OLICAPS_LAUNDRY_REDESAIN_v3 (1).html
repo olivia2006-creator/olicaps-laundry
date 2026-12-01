@@ -184,7 +184,7 @@ table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;
     <div id="adminPanel" class="hidden">
       <div class="eyebrow">Management area</div><h2>Dashboard pengelola</h2><p class="sub">Admin dan owner dapat memeriksa pesanan, melihat statistik, serta memberikan keputusan persetujuan. Setiap pesanan baru dikirim ke seluruh penyetuju aktif.</p>
       <div id="stats" class="grid"></div>
-      <section class="section"><h3>Daftar pesanan dan persetujuan</h3><div id="adminOrders" class="table-wrap"><div class="empty">Memuat daftar pesanan...</div></div></section>
+      <section class="section"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h3>Daftar pesanan dan persetujuan</h3><button type="button" class="secondary" id="exportCsvBtn">Export CSV</button></div><div id="adminOrders" class="table-wrap"><div class="empty">Memuat daftar pesanan...</div></div></section>
     </div>
     <div id="globalMsg" class="msg"></div>
   </main>
@@ -232,6 +232,7 @@ async function loadPortal(){
   else throw new Error('Peran akun tidak dikenali.');
 }
 let serviceCatalog = [], cartItems = [];
+let adminOrdersCache = [];
 async function loadServices(){
   serviceCatalog = (await rpc('daftar_layanan_olicaps')).filter(x=>x.kode_layanan !== 'L004');
   $('service').innerHTML=serviceCatalog.map(x=>`<option value="${x.kode_layanan}">${x.nama_layanan} — ${money(x.harga)}/${x.satuan} • ${x.estimasi_hari} hari</option>`).join('');
@@ -296,6 +297,8 @@ async function decide(no,decision){
 }
 async function loadAdminOrders(){
   const rows=await rpc('daftar_tugas_pesanan_admin');
+  adminOrdersCache = rows || [];
+  $('exportCsvBtn').disabled = !adminOrdersCache.length;
   if(!rows.length){$('adminOrders').innerHTML='<div class="empty">Belum ada pesanan.</div>';return;}
   $('adminOrders').innerHTML=`<table><thead><tr><th>No. Pesanan</th><th>Pelanggan</th><th>Tanggal</th><th>Alamat jemput</th><th>Total</th><th>Status pesanan</th><th>Persetujuan</th><th>Aksi</th></tr></thead><tbody>${rows.map(r=>{
     const can=r.keputusan_saya==='Menunggu';
@@ -303,6 +306,26 @@ async function loadAdminOrders(){
   }).join('')}</tbody></table>`;
 }
 window.decide=decide;
+function exportAdminOrdersCsv(){
+  if(!currentProfile || !['admin','owner'].includes(currentProfile.role)) return;
+  if(!adminOrdersCache.length){message('globalMsg','Belum ada data pesanan untuk diekspor.',true);return;}
+  const headers=['No. Pesanan','Tanggal Pesanan','Nama Pelanggan','Alamat Penjemputan','Metode Pengambilan','Total Harga','Status Pesanan','Keputusan Saya','Jumlah Penyetuju','Jumlah Setuju','Jumlah Tolak'];
+  const fields=['no_pesanan','tanggal_pesanan','nama_pelanggan','alamat','metode_pengambilan','total_harga','status_pesanan','keputusan_saya','jumlah_penyetuju','jumlah_setuju','jumlah_tolak'];
+  const quote=value=>'"'+String(value ?? '').replace(/"/g,'""')+'"';
+  const csv=[headers,...adminOrdersCache.map(row=>fields.map(field=>row[field]))]
+    .map(row=>row.map(quote).join(',')).join('\\r\\n');
+  const blob=new Blob(['\\uFEFF',csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='olicaps-pesanan-'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  message('globalMsg','Data pesanan berhasil diekspor ke CSV.');
+}
+$('exportCsvBtn').onclick=exportAdminOrdersCsv;
 $('refreshBtn').onclick=async()=>{try{if(currentProfile.role==='pelanggan')await loadMyOrders();else{await loadStats();await loadAdminOrders();}message('globalMsg','Data berhasil diperbarui.');}catch(e){message('globalMsg',e.message,true);}};
 $('logoutBtn').onclick=async()=>{if(sb)await sb.auth.signOut();currentProfile=null;$('app').style.display='none';$('authShell').classList.remove('hidden');};
 </script>
